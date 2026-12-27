@@ -16,6 +16,18 @@ npm.cmd run build
 
 Open http://127.0.0.1:8000 and choose Simulation. The browser generates both indices locally without credentials. Scroll the heatmap timeline to hold an earlier window, or use Jump to latest. Reloading clears simulated history.
 
+## Analytics workspace
+
+Choose Simulation → Analytics. The left column opens groups. Pick an index, a simulated expiry and a change window. Click a strike for its history. A minute in a table, a point on a time trace or a heatmap column pauses the shared replay clock. Latest resumes. A new simulation starts with 151 minutes of generated data and ends at minute 375.
+
+Saved simulations keep a seed and the latest generated minute in this browser, up to 30 runs. These reconstruct the same prices with the current model. They are not historical Kotak sessions. Switching to Recordings lists actual accepted index ticks grouped by IST day. Only recorded minutes appear. Index recordings have no option analytics.
+
+The workspace uses synthetic data for both indices and five fictional stocks. Use the method notes under each pane. Reading price and OI together is a heuristic. Signed exposures, aggressor direction and hedge scenarios do not identify traders. The time model, volume multiples and pressure shares are illustrative.
+
+Ask Claude is optional. Configure ANTHROPIC_API_KEY and ANTHROPIC_MODEL in the local .env, then restart dashboard.cmd. Only Send to Claude posts the reviewed prompt to the Anthropic Messages API. This uses your API account and can incur charges. Copy prompt works independently.
+
+Run npm.cmd test and .venv\Scripts\python.exe -m unittest discover for the simulation and backend tests.
+
 ## Kotak probe
 From PowerShell in gamma-lab with Python 3.12 and uv installed, skip the first two commands if using the prepared environment.
 

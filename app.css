@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-body{color:#eef3fe;font:14px "Segoe UI",Arial,sans-serif;--line:#222e41;--mute:#93a2ba;--blue:#6da3ff;color-scheme:dark}
+body{color:#eef3fe;font:14px var(--lab-font);--line:#222e41;--mute:#93a2ba;--blue:#6da3ff;color-scheme:dark}
 .wrap{width:92%;max-width:1520px;margin:auto}
 header{background:#0d1421;border-bottom:1px solid var(--line)}
 .top,.brand,nav,button,.right,.heading,.heading>div,.symbol,.price,.toolbar,footer,footer span,.row,h2,.feeds strong,.status{display:flex;align-items:center}
@@ -30,7 +30,7 @@ h1{font-size:28px;font-weight:600;letter-spacing:-1px;margin:0}
 .art{position:absolute;right:0;top:0;width:57%;height:100%;pointer-events:none;mask-image:linear-gradient(black 45%,transparent 97%)}
 .symbol,.price,.metrics{position:relative}
 .symbol{gap:10px;font-size:17px;font-weight:650}
-.badge{width:26px;height:26px;font:bold 15px Arial;border-radius:7px}
+.badge{width:26px;height:26px;font:700 14px var(--lab-font);border-radius:7px}
 .index+button .badge{background:#8950e9}
 small,.metrics,footer,p{color:var(--mute);font-size:13px;font-weight:400}
 .symbol small{background:#ffffff0c;border:1px solid #ffffff12;border-radius:4px;font-size:11px;padding:2px 6px}
@@ -67,7 +67,7 @@ h2 button{font-size:13px;font-weight:500}
 .feeds>div:first-child i{background:#539aff}
 .large,dialog{position:fixed;inset:3%;z-index:4;box-shadow:0 0 0 100vmax #060a13d9}
 dialog{width:min(94%,550px);height:fit-content;margin:auto;padding:0;color:white}
-.code{margin:auto;background:#090e18;padding:12px;font:13px Consolas;max-width:95%;overflow-wrap:anywhere}
+.code{margin:auto;background:#090e18;padding:12px;font:12px var(--lab-font);max-width:95%;overflow-wrap:anywhere}
 .spin{animation:rotate 1s infinite}
 @keyframes rotate{to{transform:rotate(360deg)}}
 @media(max-width:850px){.layout,.indices{grid-template-columns:100%}.top{flex-wrap:wrap;height:auto;padding-top:14px;gap:8px}nav{order:3;width:100%;height:46px;gap:16px}nav button{font-size:12px}.heading{display:block;margin:18px 0}.heading>div{margin-top:8px}.feeds{grid-template-columns:1fr 1fr}.feeds>div+div{border:none;padding:0}.toolbar{padding:0 8px;gap:5px}.period{padding:0}.period button{padding:5px}.index{padding:16px}.axis small,footer a{font-size:10px}select+svg{margin-left:-24px}.right{gap:10px}.brand{font-size:18px}.heading>div{font-size:12px}.metrics{gap:4px}.art{width:45%}}

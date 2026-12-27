@@ -1,0 +1,57 @@
+:root,html body,html #root{background:#060608!important;color:#edf1fa;--line:#232329;--mute:#92a1bc;--blue:#1ae0c5;color-scheme:dark}
+body{font-family:var(--lab-font);font-variant-numeric:tabular-nums}
+body header,body .card,body dialog,body .replay,body .labScroll,body .trace,body .code,body .ask pre,body .ask textarea{background:#09090c;border-color:#232329;border-radius:5px}
+body header{background:#0b0b0e;border-radius:0}
+body .top{height:54px;gap:3%}
+body .brand{font-size:18px;white-space:nowrap;gap:8px}
+body .brand span,body .badge{background:#0bb4a6;color:#02090a;border-radius:5px;width:27px;height:27px}
+body .brand svg{width:19px}
+body nav{gap:21px;white-space:nowrap;overflow:auto hidden}
+body nav button{font-size:13px;gap:6px}
+body .active:after{background:#13d5be;height:2px}
+body .right{gap:12px}
+body .status{white-space:nowrap;border-radius:5px;padding:4px 9px;background:#20180d;border-color:#3a2b15}
+body .heading{margin:16px 0}
+body h1{font-size:22px}
+body .heading button,body .mode button,body .mode select,body .replay select,body .readings select,body .toolbar select,body select,body option{border-color:#292932;background:#08080b;border-radius:4px;font-size:12px;color:#d2d6e1;padding:5px 9px}
+body .mode{gap:6px;margin-bottom:11px;font-size:12px}
+body .mode button[aria-pressed=true],body .gexPeriod button[aria-pressed=true],body .replay button,body .heatRange [aria-pressed=true],body .chosen,body .panes .current,body .ask button,body .labIntro button{background:#0b2929;color:#39ead7;border-color:#18564e}
+body .mode button:nth-child(2)[aria-pressed=true]{background:#30210c;color:#ffbd43;border-color:#65451c}
+body .replay{margin:8px 0 12px;padding:6px 10px}
+body .replay input,body input{accent-color:#13c8b5}
+body .replay button{font-size:12px;padding:5px 9px;border-radius:4px}
+body .card h2,body dialog h2,body .chain thead th,body .labScroll th,body .comparison .labScroll th[colspan],body .gexPeriod{background:#0e0e12;border-color:#212126}
+body .levelStrip h2,body .labIntro h2{background:none}
+body .card h2,body dialog h2{font-size:15px;min-height:38px;height:auto;padding:9px 13px}
+body .chain tbody tr:hover,body .labScroll tr:hover,body .panes button:hover,body .index:hover,body .strike:hover{background:#141419}
+body .index.selected,body .chain .atm,body .atMoney{background:#0b191a;border-color:#11796d;color:#55eada}
+body .panes .current{box-shadow:inset 2px 0 #26dec7}
+body .trace,body .empty,body .heatView canvas,body .plot{background-color:#060608}
+body .empty{background:radial-gradient(ellipse,#0c0c11,transparent)}
+body .labScroll td,body .chain td,body .labScroll th,body .chain th{border-color:#1c1c21}
+body .card,body .replay,body .labScroll table,body .labTools{font-size:13px}
+body .index{padding:16px 20px}
+body .trace svg{background:linear-gradient(#19191d 1px,transparent 1px) 0 0/100% 25%}
+body .workbench{margin-top:10px;gap:10px}
+body .labMeta{color:#98a8bf}
+body .art{opacity:.55}
+body .comparison,body .panes{background:#0b0b0e}
+body :focus-visible{outline:2px solid #44bfb0;outline-offset:1px}
+body .deskPage{width:98%;max-width:none;padding-top:10px}
+body{--line:#222226;--mute:#98a7bf;--blue:#20dac5}
+body .empty{background:radial-gradient(ellipse,#101013 9%,transparent 65%)}
+body .plot{background:linear-gradient(#16161b 1px,transparent 1px) 0 0/100% 20%,linear-gradient(90deg,#16161b 1px,transparent 1px) 0 0/16.66% 100%}
+body .gexPeriod,body .heatPlot canvas,body .heatCanvas canvas,body .readings,body .tableScroll,body .strikeProfile,body .switches{background:#070709}
+body .gexPeriod button[aria-pressed=true],body .selected,body .current,body .heatRange [aria-pressed=true],body .chain .atm{background:#0b2626;color:#4eedd3;border-color:#155653}
+body .readings h2,body .chain th,body .labScroll th{background:#101014}
+body .feeds strong,body .row{color:#c5d3e4}
+body .simTitle{margin:10px}
+body .deskPage .mode{margin-bottom:8px}
+body .deskPage .replay{margin:5px 0 10px}
+body .deskPage .labIntro{margin:12px 0}
+body .heatView canvas,body .heatView,body .chain thead th,body .mode button{background-color:#08080b}
+body .mode button[aria-pressed=true],body .gexPeriod button[aria-pressed=true],body .heatRange button[aria-pressed=true],body .atMoney{background:#0b2929;color:#39ead7;border-color:#18564e}
+body .mode button:nth-child(2)[aria-pressed=true]{color:#ffbf4c;background:#30210c;border-color:#65451c}
+.deskPage .heading{display:none}
+@media(max-width:1130px){body nav button svg{display:none}body nav{gap:15px}body .top{gap:14px}body .status{font-size:11px}}
+@media(max-width:920px){body .top{display:flex;flex-wrap:wrap;gap:5px;height:auto;padding-top:8px}body nav{order:3;width:100%;height:40px;gap:18px}body .wrap{width:96%}}

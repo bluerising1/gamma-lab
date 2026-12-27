@@ -1,0 +1,146 @@
+.dlLink{display:flex;align-items:center;gap:3px;font-size:13px;position:relative;color:var(--mute);white-space:nowrap;height:100%;font-weight:580}
+.dlLink.active,.dlLink:hover{color:#24e1c7}
+.deltaPage .heading{display:none}
+body .deltaPage{max-width:none;width:98%;padding:7px 0 34px;display:flex;flex-direction:column}
+.deltaPage .mode{margin:0 0 7px;font-size:12px}
+.deltaPage .replay{order:3;position:sticky;bottom:0;margin:10px 0 0;background:#09090dfc;border-color:#292930;z-index:10;border-radius:4px;padding:6px 9px}
+.deltaBoard{--up:#15dfbf;--down:#ff476d;--cold:#4da4ff;--warm:#ff9d3d;--sub:#8c9db7;font-size:12px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.dlUp{color:var(--up)}.dlDown{color:var(--down)}.dlBlue{color:var(--cold)}.dlOrange{color:var(--warm)}
+.deltaBoard button{justify-content:center;font-size:12px}
+.dlTicker,.dlTicker button,.dlTools,.dlSummary,.dlSplit,.dlChartTitle{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.dlTicker{padding:6px 0;background:#0c0c10;border-block:1px solid #22232a;color:var(--sub)}
+.dlTicker button{padding:7px 13px;border-right:1px solid #27272c;letter-spacing:.04em;font-size:11px}
+.dlTicker button[aria-pressed=true]{color:#fff;box-shadow:inset 0 -2px #1ddcc3}
+.dlTicker b{font-size:15px;letter-spacing:0;color:#f8f9ff}
+.dlTicker small{letter-spacing:0;font-size:11px}
+.dlTicker>span{padding-left:8px}
+.dlTicker>small{margin-left:auto;padding-right:10px}
+.dlWindow .termBar select{height:24px;padding:2px 6px}
+.deltaPage .replay input{accent-color:#19c9b7}
+.dlSummaryTable .dlAxis{height:19px}
+.dlWindow .terminalTitle>button:last-child{padding-left:0}
+.dlWindow .terminalTitle button:first-child{font-size:14px}
+.dlWindow .terminalTitle svg{height:14px}
+.dlWindow .termBar .dlSwitch{gap:0}
+.dlWindow .termBar{padding:6px 9px}
+.dlPair .dlWindow:not(.termFull) .dlStrikeScroll{max-height:clamp(350px,47vh,570px)}
+.dlWindow.termFull .dlStrikeScroll{max-height:calc(100dvh - 174px)}
+.dlWindow.termFull .dlMatrix{max-height:calc(100dvh - 405px)}
+.dlWindow.termFull .dlTime{height:calc(100dvh - 228px)}
+.dlWindow.termFull .dlStrike{height:clamp(19px,2.5vh,34px)}
+.dlTools{gap:14px;font-size:11px;color:#8fa6c7;flex-wrap:wrap}
+.dlTools span{color:#ffbb45}
+.dlTools input{width:100px;accent-color:var(--up)}
+.dlTools button{font-size:11px;color:#88a7d5}
+.dlPair{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.dlPaired{grid-template-columns:minmax(0,var(--split)) minmax(0,1fr)}
+.dlPair:empty{display:none}
+.dlWindow{width:100%;min-width:0}
+.dlWindow .terminalTitle small{color:#8191a7;font-size:11px;font-weight:500;padding-right:6px}
+.dlWindow .termBar{font-size:11px;gap:9px;color:#9cacbf}
+.dlWindow .termBar span{white-space:nowrap}
+.dlWindow .termBar b{font-size:13px;color:#edf1f9}
+.dlWindow select{appearance:auto;padding:3px 6px;min-width:85px}
+.dlWindow .termBar button{padding:0 6px}
+.dlWindow .termBar strong{margin-left:auto;font-size:13px}
+.dlWindow .termBar b.dlBlue{color:var(--cold)}
+.dlWindow .termBar b.dlOrange{color:var(--warm)}
+.dlWindow .termBar .dlSwitch{display:flex;align-items:center;flex-wrap:wrap;gap:1px}
+.dlSwitch button[aria-pressed=true]{background:#14b9a9;color:#04070b;font-weight:650}
+.dlSummary{margin:6px;background:#16171f;border:1px solid #292c38;border-radius:5px;padding:11px;gap:15px;line-height:1.65}
+.dlSummary.dlDown{background:#1c0d13;border-color:#692537}
+.dlSummary.dlUp{background:#061d19;border-color:#154e46}
+.dlSummary>div{display:grid;color:#e1e8f6;gap:1px;flex:auto;min-width:0}
+.dlSummary>div:last-child{flex:5 1 240px}
+.dlSummary>div:first-child strong{font-size:clamp(17px,3.4cqw,28px);line-height:1.25;letter-spacing:-.55px}
+.dlSummary small{font-size:11px;color:var(--sub)}
+.dlSummary.dlUp strong{color:var(--up)}
+.dlSummary.dlDown strong{color:var(--down)}
+.dlWindow table{border-collapse:collapse;font-size:11.5px;white-space:nowrap;width:100%;text-align:right}
+.dlWindow th,.dlWindow td{padding:6px 9px;border-bottom:1px solid #15151a}
+.dlWindow th:first-child,.dlWindow td:first-child,.dlSummaryTable th:last-child,.dlSummaryTable td:last-child{text-align:left}
+.dlWindow tr:hover{background:#ffffff08}
+.dlSummaryTable th{font-weight:640;color:#ebeff9}
+.dlSummaryTable td:nth-child(2){font-weight:650}
+.dlSummaryTable td:last-child{width:55%}
+.dlSplit{flex-wrap:nowrap}
+.dlSplit div{background:#14e4c1;height:5px;flex:1;border-radius:4px;overflow:hidden}
+.dlSplit i{border-radius:0;height:100%;background:#ff4568;display:block}
+.dlMatrix{overflow:auto;max-height:46vh;scrollbar-width:thin}
+.dlMatrix thead{position:sticky;top:0;background:#0a0a0e;z-index:1}
+.dlMatrix td,.dlMatrix th{padding:5px 10px}
+.dlMatrix .dlAtm{outline:1px dashed #c58e11;outline-offset:-1px;color:#ffbc19}
+.dlMatrix tbody button{color:#92b7ef}
+.dlStrikeView{overflow:auto;scrollbar-width:thin}
+.dlStrikeHead,.dlStrike{display:grid;grid-template-columns:2.2fr repeat(4,1fr);min-width:530px;line-height:1;font-size:11px}
+.dlStrikeHead{height:24px;color:#b3c5de;font-weight:630;text-align:center;grid-template-columns:2.2fr 2fr 2fr;align-items:center}
+.dlStrikeHead:last-child{color:#7794af}
+.dlStrikeScroll{max-height:48vh;overflow:auto;min-width:530px;scrollbar-width:thin}
+.dlStrikeRows{position:relative}
+.dlStrike{height:22px}
+.dlStrike:nth-child(odd){background:#111115}
+.dlStrike:hover{background:#1a202d}
+.dlStrike>div{position:relative;border-right:1px solid #1a1a1f;display:flex;align-items:center}
+.dlStrike strong,.dlStrike em{position:absolute;left:7px;z-index:1;background:#0b0b0ec9;font-weight:550}
+.dlStrike em{width:6px;height:6px;background:currentColor;border-radius:1px}
+.dlAxis{height:100%;width:100%;position:relative;display:grid;place-items:center;background:linear-gradient(90deg,transparent calc(50% - .5px),#343743 50%,transparent calc(50% + .5px))}
+.dlAxis b{position:absolute;height:54%;top:23%;background:#22bda6}
+.dlAxis b.dlDown{background:#cb405e}
+.dlSpot{position:absolute;left:0;right:0;border-top:1px dashed #b18411;pointer-events:none;color:#ffbd26}
+.dlSpot b{position:absolute;right:4px;bottom:1px;background:#09090c;font-size:10px}
+.dlTime{position:relative;margin:38px 17px 29px 49px;height:clamp(210px,29vh,450px);background:linear-gradient(90deg,#121218 1px,transparent 1px) 0 0/14.286% 100%}
+.dlTime svg{display:block;width:100%;height:100%;cursor:crosshair}
+.dlChartTitle{position:absolute;left:0;right:0;top:-27px;color:#e0e7f8;font-size:11px;font-weight:580}
+.dlChartTitle button{border:1px solid #25262c;color:white;min-width:22px;height:20px;border-radius:3px}
+.dlChartTitle button:first-child{margin-left:auto}
+.dlChartTitle button:disabled{opacity:.4;cursor:default}
+.dlTime>span{position:absolute;right:calc(100% + 6px);transform:translateY(-50%);font-size:10px;color:#92a9c7}
+.dlTooltip{pointer-events:none;position:absolute;top:12%;padding:11px;background:#0d0e12fa;border:1px solid #343440;border-radius:6px;line-height:1.8;width:min(232px,95%);font-size:12px}
+.dlTooltip div{display:flex;justify-content:space-between;color:#96a8c0}
+.dlTooltip strong{color:#edf4ff}
+.dlExpanded{position:fixed;inset:0;z-index:28;overflow:auto;height:100dvh;width:100%;border-radius:0}
+.dlExpanded .dlStrikeScroll,.dlExpanded .dlMatrix{max-height:calc(100dvh - 180px)}
+.dlExpanded .dlTime{height:calc(100dvh - 243px)}
+.dlExpanded .dlStrike{height:clamp(20px,2.6vh,35px)}
+.dlWindow .termFoot{padding-block:6px;font-size:11px}
+.dlWindow .termFoot summary{cursor:pointer;color:#8eb6ea}
+.dlWindow .termBar>span{font-size:11px}
+.deltaPage .labIntro{margin-block:10px}
+@media(min-width:1350px){.dlPaired .dlWindow:not(.dlExpanded) .dlMatrix{max-height:300px}.dlPaired .dlWindow:not(.dlExpanded) .dlStrikeScroll{max-height:575px}}
+@media(min-width:970px) and (max-width:1349px){
+  .dlPaired .dlWindow:not(.termFull) .dlStrikeScroll{max-height:clamp(265px,34vh,410px)}
+  .dlPaired .dlWindow:not(.termFull) .dlMatrix{max-height:235px}
+  .dlPaired .dlWindow:not(.termFull) .termBar{gap:3px;min-height:32px;padding:4px 6px}
+  .dlPaired .dlWindow:not(.termFull) .termBar select{font-size:11px;padding-inline:3px}
+  .dlPaired .termBar button{font-size:11px;padding:0 4px}
+  .dlPaired .dlSummary{padding:7px;gap:6px;font-size:11px}
+  .dlPaired .dlWindow:not(.termFull) .dlStrike,.dlPaired .dlWindow:not(.termFull) .dlStrikeHead{min-width:0;font-size:10px}
+  .dlPaired .dlStrike strong{left:2px;font-size:10px}
+  .dlPaired .dlWindow td,.dlPaired .dlWindow th{padding:5px 6px;font-size:11px}
+  .dlPaired .dlStrike{height:20px}
+  .dlPair .dlWindow:not(.termFull) .dlStrikeScroll{max-height:clamp(265px,34vh,410px)}
+  .dlTime{height:clamp(205px,28vh,330px)}
+}
+@media(max-width:969px){.dlPaired{grid-template-columns:100%}.dlTools input{display:none}.dlTime{height:300px}}
+.dlWindow .dlSummaryTable{table-layout:fixed;white-space:normal}
+.dlSummaryTable th:nth-child(2),.dlSummaryTable td:nth-child(2){width:25%}
+.dlSummaryTable td:nth-child(2)[colspan]{width:auto}
+.dlPair .dlWindow .dlSummaryTable td:nth-child(3),.dlPair .dlWindow .dlSummaryTable th:nth-child(3){width:52%}
+.dlWindow .dlSummaryTable td[colspan]{text-align:left;font-weight:450}
+.dlWindow .dlSummaryTable tr:nth-child(2) th{white-space:normal}
+.dlWindow .dlSummaryTable td:has(.dlSplit){width:auto}
+.dlWindow .dlSummaryTable td:has(.dlAxis){width:52%}
+.dlWindow .dlSummaryTable th:first-child{width:22%}
+.dlWindow .dlSummaryTable td:last-child{width:auto}
+.dlWindow .dlMatrix table{min-width:100%}
+.dlTicker{gap:5px}
+.dlTicker button{gap:7px}
+.dlSummary div:first-child{min-width:126px}
+.dlTime .deskAxis{bottom:-21px}
+.dlWindow.termFull{height:100vh;overflow-y:auto}
+.dlWindow.termFull .dlMatrix{max-height:calc(100dvh - 345px);min-height:240px}
+@media(max-width:1090px){.dlTicker button{padding:6px;gap:5px}.dlTicker b{font-size:13px}.dlTicker>small{display:none}}
+@media(max-width:680px){.dlTicker button{padding:4px 6px}.dlWindow .termBar{gap:5px}.dlWindow .termBar button{font-size:11px;padding:0 4px}.dlWindow table{font-size:11px}.dlWindow td,.dlWindow th{padding:6px}.dlChartTitle{font-size:10px;gap:3px}.dlTooltip{left:0!important}.dlTime{margin-left:41px}.dlTime .deskAxis span:nth-child(even){display:none}}
+
+.dlPaired .dlStrikeScroll{min-width:0}
+.dlPaired .dlWindow:not(.termFull) .dlMatrix :is(td,th){padding:5px 3px;font-size:11px}

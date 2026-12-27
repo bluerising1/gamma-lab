@@ -1,0 +1,47 @@
+.pg{--teal:#13c7b4;background:#060608;color:#c5cddd;border:1px solid #222229;border-radius:5px;overflow:hidden;min-width:0;margin:0 0 24px;font:12px var(--lab-font);font-variant-numeric:tabular-nums}
+.pgFull{position:fixed;inset:0;z-index:15;margin:0;border-radius:0;display:flex;flex-direction:column}
+.pgHeader,.pgHeader button,.pgTools,.pgTools>div,.pgStat,.pgTools button,.pgZoom,.pgTip div,.pgStart{display:flex;align-items:center}
+.pgHeader{height:38px;background:#0d0d11;border-bottom:1px solid #21212a;justify-content:space-between;padding:0 11px}
+.pgHeader button:first-child{color:#f7f8ff;font-size:15px;font-weight:650;flex:1;justify-content:space-between}
+.pgHeader button:last-child{margin-left:15px}
+.pgHeader svg,.pgZoom svg{color:#9198a8;width:14px;height:14px}
+.pgTools{padding:7px 10px;gap:6px;flex-wrap:wrap;border-bottom:1px solid #17171c;min-height:42px}
+.pgTools select{padding:3px 7px;background:#08080b;border:1px solid #27272e;color:#e5eaf4;border-radius:4px;font-weight:600;appearance:auto;height:25px}
+.pgTools select:first-child{width:116px;margin-right:5px}
+.pgTools select:last-child{margin-left:auto;font-weight:400;color:#a5b2c8}
+.pgTools button,.pgZoom button{color:#a2afc4;font:500 12px var(--lab-font);padding:4px 8px;height:25px;gap:5px;border-radius:4px}
+.pgTools button:hover,.pgZoom button:hover{background:#202632;color:white}
+.pgTools button[aria-pressed=true]{background:var(--teal);color:#030507;font-weight:650}
+.pgTools button[style][aria-pressed=true]{color:var(--tone);background:color-mix(in srgb,var(--tone) 13%,transparent)}
+.pgTools i{height:6px;width:6px;border-radius:1.5px}
+.pgTools>div{margin-left:6px}
+.pgStat{font-size:10.5px;letter-spacing:.7px;text-transform:uppercase;color:#8698b2;gap:6px;padding-left:5px}
+.pgStat strong{font-size:14px;letter-spacing:.1px;text-transform:none}
+.pgStat small{font-size:11px;letter-spacing:0;color:#8295b0}
+.pgCanvas{position:relative;height:clamp(475px,68vh,920px);min-width:0;overflow:hidden}
+.gammaPage{max-width:none;width:98%;padding-top:10px}
+.gammaPage .heading{display:none}
+.gammaPage .mode{margin:0 0 9px}
+.gammaPage .replay{padding:6px 9px;margin:0 0 10px;border-radius:5px}
+.gammaPage .replay button,.gammaPage .replay select{padding:4px 8px}
+.gammaPage .pg{height:calc(100dvh - 187px);min-height:520px;display:flex;flex-direction:column;margin-bottom:8px}
+.gammaPage .pgCanvas{flex:1;height:auto}
+.gammaPage .pg:has(.pgHeader button[aria-expanded=false]){height:auto;min-height:0}
+.pg.pgFull{height:100dvh;min-height:0;margin:0}
+.pgFull .pgCanvas{flex:1;height:auto}
+.pgCanvas svg{display:block;fill:#7f97b6;font:11px var(--lab-font);cursor:crosshair;touch-action:pan-y}
+.pgZoom{position:absolute;right:6px;top:5px;gap:4px;z-index:2}
+.pgZoom button{border:1px solid #292a31;background:#0e0f14;padding:3px;height:22px}
+.pgZoom button:disabled{opacity:.48;cursor:default}
+.pgTip{position:absolute;background:#0f1015f7;border:1px solid #34343d;border-radius:5px;width:246px;padding:9px 10px;color:#98a1b0;pointer-events:none;box-shadow:0 5px 18px #0005;line-height:1.8}
+.pgTip div{justify-content:space-between}
+.pgTip b,.pgTip strong{color:#eff3ff}
+.pgTip b{font-size:13px}
+.pgInfo{border-top:1px solid #191a20;font-size:11px;padding:8px 12px;color:#8395af}
+.pgStart{justify-content:center;gap:18px;min-height:340px;flex-wrap:wrap;padding:20px;font-size:14px}
+.pgStart button{background:var(--teal);color:#071015;font-weight:600;padding:9px 14px;border-radius:4px}
+.workbench>.pg{grid-column:2}
+@media(max-width:850px){.workbench>.pg{grid-column:1}.pgTools{gap:4px}.pgTools button{padding:4px 6px}.pgStat small{display:none}.pgCanvas{height:490px}}
+@media(max-width:1210px){header nav{overflow-x:auto;overflow-y:hidden;gap:15px;white-space:nowrap}header .top{gap:18px;width:97%}header .brand{white-space:nowrap}header nav button{font-size:13px;gap:5px}}
+@media(max-width:980px){header nav svg{display:none}header .right{gap:6px}header .status{white-space:nowrap}}
+@media(max-width:720px){.gammaPage .pg{min-height:650px}.gammaPage .pgFull{min-height:0}.pgHeader{flex-shrink:0}.pgTools{max-height:34vh;overflow:auto}}

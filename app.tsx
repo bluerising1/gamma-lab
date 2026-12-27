@@ -1,10 +1,20 @@
-import React, {useEffect, useRef, useState} from 'react'
+import React, {useEffect, useMemo, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {createChart, CandlestickSeries, HistogramSeries, ColorType, UTCTimestamp} from 'lightweight-charts'
 import {chain,Chain,colors,labels,exposure,createHistory,openingSpots,windows,Lookback,Snapshot} from './options'
 import {Layers,LayoutGrid,Activity,Radio,Clock3,Maximize2,Minimize2,ChartCandlestick,SlidersHorizontal,ChevronDown,Database,BookOpen,Terminal,Check,Copy,Settings2,RefreshCw} from 'lucide-react'
 import './app.css'
 import {Heatmap} from './Heatmap'
+import {Workspace} from './Workspace'
+import {PriceGamma} from './PriceGamma'
+import {pathFor,bookmarks,saveRun,Run} from './session'
+import './workspace.css'
+import {Desk} from './Desk'
+import './night.css'
+import './type.css'
+import {Volatility} from './Volatility'
+import {Delta} from './Delta'
+import {ArrowUpRight} from 'lucide-react'
 
 type Bar = {time:number, open:number, high:number, low:number, close:number,gex?:number}
 type Feed = {bars:Bar[], last:number|null,options?:Snapshot}
@@ -33,28 +43,22 @@ function Terrain({id}:{id:number}){
 }
 const art=[<Terrain id={0}/>,<Terrain id={1}/>]
 
-function simulation(){
+function simulation(seed:number){
   const histories=symbols.map(()=>createHistory())
-  const indices:Record<string,Feed>={NIFTY:{bars:[],last:null},SENSEX:{bars:[],last:null}}
-  let minute=Date.UTC(2026,0,1,3,45)/1000
-  function advance(){
-    const move=(Math.random()-.49)*.0018
-    symbols.forEach((s,i)=>{
-      const bars=indices[s].bars
-      const open=bars.at(-1)?.close ?? openingSpots[i]
-      const close=open*(1+move+(Math.random()-.5)*.0007)
-      bars.push({time:minute,open,close,high:Math.max(open,close)+open*Math.random()*.0005,
-        low:Math.min(open,close)-open*Math.random()*.0005})
-      const options=histories[i](bars.length,chain(close,i,bars.length))
-      bars[bars.length-1].gex=options.net
-      indices[s]={bars:[...bars],last:minute,options}
-    })
-    minute+=60
-  }
-  for(let n=0;n<150;n++) advance()
-  return ()=>{
-    if(indices.NIFTY.bars.length<375) advance()
-    return {...indices}
+  const sessions=symbols.map((_,i)=>pathFor(seed,i))
+  const cache:Record<string,Feed>[]=[]
+  return (minute:number)=>{
+    while(cache.length<minute){
+      const n=cache.length
+      const indices:Record<string,Feed>={}
+      symbols.forEach((s,i)=>{
+        const bar=sessions[i][n]
+        const options=histories[i](n+1,chain(bar.close,i,n+1))
+        indices[s]={bars:[...(cache[n-1]?.[s].bars??[]),{...bar,gex:options.net}],last:bar.time,options}
+      })
+      cache.push(indices)
+    }
+    return cache[minute-1]
   }
 }
 
@@ -63,7 +67,7 @@ function Chart({feed,interval,levels}:{feed?:Feed,interval:number,levels:boolean
   const bars=feed?.bars
   useEffect(()=>{
     if(!bars?.length || !el.current) return
-    const chart=createChart(el.current,{autoSize:true,layout:{background:{type:ColorType.Solid,color:'#101723'},textColor:'#98a7bd'},grid:{vertLines:{color:'#1d2737'},horzLines:{color:'#1d2737'}},timeScale:{timeVisible:true,secondsVisible:false}})
+    const chart=createChart(el.current,{autoSize:true,layout:{fontSize:11,fontFamily:getComputedStyle(el.current).fontFamily,background:{type:ColorType.Solid,color:'#070709'},textColor:'#98a7bd'},grid:{vertLines:{color:'#17171b'},horzLines:{color:'#17171b'}},timeScale:{timeVisible:true,secondsVisible:false}})
     const data=new Map<number,Bar>()
     for(const b of bars){
       const time=Math.floor((b.time+19800)/(60*interval))*60*interval
@@ -176,13 +180,17 @@ function Guide(){
     <p>The check stops after two fresh timestamps per index or 90 seconds. The chart reads accepted local records for today. Use probe.py without flags for continuous single-index collection.</p></>
 }
 
+function ticksOf(indices:Status['indices']){
+  return [...new Set(Object.values(indices).flatMap(f=>f.bars.map(b=>b.time)))].sort((a,b)=>a-b)
+}
+
 function App(){
   const [data,set]=useState<Status>()
   const [error,fail]=useState(false)
   const [now,setNow]=useState(Date.now())
   const [index,select]=useState(0)
   const [interval,change]=useState(1)
-  const [page,navigate]=useState(0)
+  const [page,navigate]=useState(location.hash.split('?')[0]==='#delta'?6:location.hash.startsWith('#volatility')?7:0)
   const [large,expand]=useState(false)
   const [help,show]=useState(false)
   const [busy,spin]=useState(false)
@@ -205,48 +213,148 @@ function App(){
     return ()=>{clearInterval(poll);clearInterval(timer);window.removeEventListener('keydown',close)}
   },[])
   const [demo,simulate]=useState<Record<string,Feed>>()
+  const [archive,view]=useState<{day:string,indices:Status['indices']}>()
+  const [dates,list]=useState<string[]>()
+  const [archiveError,warn]=useState(false)
+  const request=useRef(0)
+  async function recordings(day=''){
+    const ticket=++request.current
+    warn(false)
+    try{
+      const response=await fetch('/api/archive'+(day?'?day='+encodeURIComponent(day):''),{cache:'no-store'})
+      if(!response.ok)throw Error()
+      const result=await response.json()
+      if(ticket!==request.current)return
+      list(result.dates)
+      if(day){
+        const session={day,indices:result.indices}
+        if(!ticksOf(session.indices).length)throw Error()
+        engine.current=null
+        simulate(undefined)
+        view(session)
+        position(1)
+        pause(true)
+        navigate(1)
+      }
+    }catch{if(request.current===ticket)warn(true)}
+  }
+  const [point,position]=useState(1)
+  const stamps=useMemo(()=>archive?ticksOf(archive.indices):[],[archive])
+  const [runs,remember]=useState(bookmarks)
+  const [seed,setSeed]=useState(0)
+  const [limit,setLimit]=useState(0)
+  const [storageError,setStorageError]=useState(false)
+  const [speed,setSpeed]=useState(1)
   const [paused,pause]=useState(false)
   const [levels,toggle]=useState(true)
   const engine=useRef<ReturnType<typeof simulation>|null>(null)
-  function restart(){
-    engine.current=simulation()
-    simulate(engine.current())
-    pause(false)
+  function start(run?:Run){
+    request.current++
+    view(undefined)
+    const id=run?.seed??Date.now()
+    engine.current=simulation(id)
+    setSeed(id)
+    setLimit(run?.minutes??151)
+    simulate(engine.current(run?1:151))
+    pause(!!run)
   }
-  const enabled=!!demo
   useEffect(()=>{
-    if(!enabled || paused) return
-    const timer=setInterval(()=>{
-      if(engine.current) simulate(engine.current())
-    },2000)
-    return ()=>clearInterval(timer)
-  },[enabled,paused])
-  const source=demo??data?.indices
+    if(['#delta','#volatility'].includes(location.hash.split('?')[0])){
+      const params=new URLSearchParams(location.hash.split('?')[1])
+      const run=runs.find(r=>r.seed===Number(params.get('run')))
+      const at=Number(params.get('at'))
+      start(run)
+      if(run&&Number.isInteger(at)&&at>0&&at<=run.minutes)simulate(engine.current!(at))
+      if(params.get('index')==='1')select(1)
+      pause(true)
+    }
+  },[])
+  const enabled=!!demo
+  const cursor=archive?point:demo?.NIFTY.bars.length??0
+  const end=archive?stamps.length:limit
+  function seek(n:number){
+    if(archive){pause(true);position(Math.min(end,Math.max(1,n)));return}
+    if(!engine.current)return
+    pause(true)
+    simulate(engine.current(Math.min(limit,Math.max(1,n))))
+  }
+  useEffect(()=>{
+    if(!enabled || !limit)return
+    try{remember(saveRun({seed,minutes:limit}))}catch{setStorageError(true)}
+  },[seed,limit,enabled])
+  useEffect(()=>{
+    if((!enabled&&!archive) || paused || cursor>=(archive?end:375)) return
+    const timer=setTimeout(()=>{
+      if(archive)position(cursor+1)
+      else if(engine.current){
+        simulate(engine.current(cursor+1))
+        setLimit(old=>Math.max(old,cursor+1))
+      }
+    },2000/speed)
+    return ()=>clearTimeout(timer)
+  },[enabled,paused,cursor,speed,archive,end])
+  const recorded=useMemo(()=>{
+    if(!archive)return undefined
+    const entries:Record<string,Feed>={}
+    for(const name of symbols){
+      const bars=archive.indices[name].bars.filter(b=>b.time<=stamps[point-1])
+      entries[name]={bars,last:bars.at(-1)?.time??null}
+    }
+    return entries
+  },[archive,point,stamps])
+  const source=recorded??demo??data?.indices
   const feed=source?.[symbols[index]]
   const options=feed?.options
-  const titles=['Market overview','Price chart','Data monitor']
+  const titles=['Market overview','Price chart','Data monitor','Analytics workspace','Gamma explorer','Gamma desk','Delta workspace','Volatility workspace']
+  useEffect(()=>{document.title='Gamma Lab · '+titles[page]},[page])
   const state=error?'Server offline':!data?'Connecting':data.closed?'Market closed':'Session hours'
   return <>
   <header><div className="wrap top"><div className="brand"><span><Layers size={23}/></span>Gamma Lab</div>
-  <nav>{[LayoutGrid,ChartCandlestick,Activity].map((Icon,i)=><button key={i} className={page===i?'active':''} onClick={()=>navigate(i)}><Icon/>{['Overview','Price chart','Data monitor'][i]}</button>)}</nav>
+  <nav>{[0,5,4,1,3,2].map(i=>{
+    const Icon=[LayoutGrid,ChartCandlestick,Activity,Layers,Activity,LayoutGrid][i]
+    return <button key={i} className={page===i?'active':''} onClick={()=>navigate(i)}><Icon/>{['Overview','Price chart','Data monitor','Analytics','Price × gamma','Gamma desk'][i]}</button>
+  })}<a className={'dlLink '+(page===6?'active':'')} href={demo?'#delta?run='+seed+'&at='+cursor+'&index='+index:'#delta'} target="_blank" rel="noopener" title="Open simulated Delta in a new tab">Delta <ArrowUpRight size={14}/></a><a className={"dlLink "+(page===7?"active":"")} href={demo?"#volatility?run="+seed+"&at="+cursor+"&index="+index:"#volatility"} target="_blank" rel="noopener">Volatility <ArrowUpRight size={14}/></a></nav>
   <div className="right"><span className="status"><i/>{state}</span><button title="Feed setup" onClick={()=>show(true)}><Settings2/></button></div></div></header>
-  <main className="wrap"><div className="heading"><h1>{titles[page]}</h1><div><Clock3/>{date()} <b>{clock(now)} IST</b><button title="Refresh local data" onClick={refresh}><RefreshCw className={busy?'spin':''}/></button></div></div>
+  <main className={'wrap '+(page===4?'gammaPage':page===5?'deskPage':page>=6?'deltaPage':'')}><div className="heading"><h1>{titles[page]}</h1><div><Clock3/>{date()} <b>{clock(now)} IST</b><button title="Refresh local data" onClick={refresh}><RefreshCw className={busy?'spin':''}/></button></div></div>
   <div className="mode">
-    <button aria-pressed={!demo} onClick={()=>{simulate(undefined);engine.current=null}}>Kotak feed</button>
-    <button aria-pressed={enabled} onClick={()=>{if(!demo)restart()}}>Simulation</button>
-    {demo&&<><span>Simulated prices · 1 minute every 2 seconds · {clock(demo.NIFTY.last!*1000)} IST</span>
+    <button aria-pressed={!demo&&!archive} onClick={()=>{request.current++;view(undefined);simulate(undefined);engine.current=null}}>Kotak feed</button>
+    <button aria-pressed={enabled} onClick={()=>{if(!demo)start()}}>Simulation</button>
+    <button aria-pressed={!!archive} onClick={()=>recordings()}>Recordings</button>
+    {dates&&<select aria-label="Recorded session" value={archive?.day??''} onChange={e=>{if(e.target.value)recordings(e.target.value)}}>
+      <option value="">{dates.length?'Select IST date':'No archived ticks'}</option>
+      {dates.map(day=><option key={day}>{day}</option>)}</select>}
+    {archiveError&&<span>Archive unavailable · restart dashboard.cmd</span>}
+    {archive&&<><span>Recorded index bars · {archive.day} · {clock(stamps[point-1]*1000)} IST</span>
+      <button onClick={()=>{if(point===end)position(1);pause(point!==end&&!paused)}}>{point===end?'Replay':paused?'Play':'Pause'}</button></>}
+    {demo&&<><span>Simulated prices · {clock(demo.NIFTY.last!*1000)} IST</span>
     {demo.NIFTY.bars.length===375?<b>Session ended</b>:<button onClick={()=>pause(!paused)}>{paused?'Resume':'Pause'}</button>}
-    <button onClick={restart}>Restart</button></>}
+    <button onClick={()=>start()}>Restart</button></>}
   </div>
+  {(demo||archive)&&<div className="replay">
+    {demo&&<select aria-label="Saved simulation" value={seed} onChange={e=>start(runs.find(r=>r.seed===+e.target.value))}>
+      {runs.map(r=><option key={r.seed} value={r.seed}>{new Date(r.seed).toLocaleString('en-GB',{timeZone:'Asia/Kolkata'})} IST · {r.minutes}m</option>)}
+    </select>}
+    <button onClick={()=>seek(cursor-1)} disabled={cursor===1}>{archive?'Previous':'−1m'}</button>
+    <input type="range" aria-label="Replay session" min={1} max={end} value={cursor} onChange={e=>seek(+e.target.value)}/>
+    <button onClick={()=>seek(cursor+1)} disabled={cursor===end}>{archive?'Next':'+1m'}</button>
+    <button onClick={()=>{seek(end);pause(false)}}>Latest</button>
+    <select aria-label="Playback speed" value={speed} onChange={e=>setSpeed(+e.target.value)}>{[1,2,5,10].map(s=><option key={s} value={s}>{s}×</option>)}</select>
+    {storageError&&<span>Browser storage unavailable</span>}
+  </div>}
+  {page===7&&<Volatility key={seed} seed={seed} minute={demo?cursor:0} index={index} seek={seek}/>}
+  {page===6&&<Delta key={seed} seed={seed} minute={demo?cursor:0} index={index} select={select} seek={seek} start={()=>start()}/>}
+  {page===5&&<Desk key={seed} seed={seed} minute={demo?cursor:0} index={index} select={select} seek={seek} start={()=>start()}/>}
+  {page===4&&<PriceGamma key={seed} seed={seed} minute={demo?cursor:0} index={index} select={select} seek={seek} start={()=>start()}/>}
+  {page===3&&<Workspace key={seed} seed={seed} minute={demo?cursor:0} index={index} select={select} runs={runs} start={()=>start()} seek={seek}/>}
   {page===0&&<section className="indices">{symbols.map((s,i)=>{
     const f=source?.[s]
     return <button key={s} className={'card index '+(index===i?'selected':'')} onClick={()=>select(i)}>
       {art[i]}<div className="symbol"><span className="badge">{i?'B':'N'}</span>{names[i]}<small>{i?'BSE':'NSE'}</small></div>
-      <div className="price">{price(f?.bars.at(-1)?.close)} <small>{demo?'Simulated':f?.last?'Last recorded · '+clock(f.last*1000):'No ticks today'}</small></div>
+      <div className="price">{price(f?.bars.at(-1)?.close)} <small>{demo?'Simulated':f?.last?'Last recorded · '+clock(f.last*1000):archive?'No ticks yet':'No ticks today'}</small></div>
       <div className="metrics">{['ATM strike','Net GEX / 1%','Gamma flip'].map((label,j)=><div key={label}>{label}<strong>{f?.options?[f.options.atm,exposure(f.options.net),f.options.flip?.toFixed(1)??'Not found'][j]:'—'}</strong></div>)}</div>
     </button>
   })}</section>}
-  {page!==2&&<div className={'layout '+(options?'paired':page?'solo':'')}>
+  {page<2&&<div className={'layout '+(options?'paired':page?'solo':'')}>
     <section className={'card chart '+(large?'large':'')}><div className="toolbar"><ChartCandlestick/><select aria-label="Index" value={index} onChange={e=>select(+e.target.value)}>{names.map((n,i)=><option key={n} value={i}>{n}</option>)}</select><ChevronDown/>
     <div className="period">{[1,5,15,30].map(n=><button key={n} className={interval===n?'chosen':''} onClick={()=>change(n)}>{n}m</button>)}</div>
     <button title="Expand or restore chart" onClick={()=>expand(!large)}>{large?<Minimize2/>:<Maximize2/>}</button></div>
@@ -258,11 +366,11 @@ function App(){
     {labels.map((label,i)=><div className="row" key={label}><em style={{background:colors[i]}}/>{label}<strong>{options?options.levels[i]?.toLocaleString('en-IN',{maximumFractionDigits:2})??'Not found':'—'}</strong></div>)}
     <p>{options?'Simulation · Calls positive, puts negative':'Estimated from option chains · Analytics pending'}</p></aside>}
   </div>}
-  {options&&page!==2&&<>
-    <Heatmap key={index} options={options} name={names[index]}/>
+  {options&&page<2&&<>
+    <Heatmap key={index} options={options} name={names[index]} seek={seek}/>
     <OptionTable options={options} name={names[index]}/>
   </>}
-  {page!==1&&<section className="card monitor"><h2><Radio/>Kotak feed status<button onClick={()=>show(true)}>Feed setup <Terminal/></button></h2>
+  {(page===0||page===2)&&<section className="card monitor"><h2><Radio/>Kotak feed status<button onClick={()=>show(true)}>Feed setup <Terminal/></button></h2>
     <div className="feeds">{['Kotak Neo','NIFTY 50','SENSEX','Chain snapshots'].map((s,i)=>{
       const last=data?.indices[symbols[i-1]]?.last
       return <div key={s}>{s}<strong><i/>{error?'Offline':i===0?data?.configured?'Config found':'Check setup':i===3?'Pending':last?(now/1000-last>60?'Stale':'Recent tick'):'Waiting'}</strong></div>

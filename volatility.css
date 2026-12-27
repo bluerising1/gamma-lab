@@ -1,0 +1,18 @@
+.vl{display:grid;grid-template-columns:1.15fr 1fr;gap:9px;color:#dae7ff;font-size:12px;font-variant-numeric:tabular-nums}
+.vl section{min-width:0;border:1px solid #24242c;border-radius:6px;background:#070709;overflow:hidden;display:flex;flex-direction:column}
+.vl header,.vl section>div:not(.vlTable){display:flex;align-items:center;flex-wrap:wrap;padding:8px 10px;gap:5px;border-bottom:1px solid #18191d}
+.vl header{background:#0e0e13;color:white;font-weight:700;font-size:14px;justify-content:space-between}
+.vl button,.vl select{background:#09090c;border:1px solid #202129;color:#adc2e3;font-size:12px;padding:4px 6px;border-radius:4px;height:auto}
+.vl button:hover,.vl button[aria-pressed=true]{color:#020807;background:#11bbaa}
+.vl small{padding:8px 12px;color:#91a6c8;font-size:11px}
+.vl b{color:#10d7be}
+.vl .vlLegend span{margin-right:10px;font-weight:600}
+.vl svg{width:100%;height:clamp(340px,55vh,750px);cursor:crosshair;font-size:12px;flex:1}
+.vlTable{overflow:auto;max-height:60vh}
+.vlTable table{width:100%;font-size:12px}
+.vlTable th{position:sticky;top:0;background:#14161e}
+.vlTable td,.vlTable th{text-align:right;padding:6px}
+.vlTable tr:hover{background:#123338}
+.vl .vlFull{position:fixed;inset:8px;z-index:200}
+.vlFull .vlTable{max-height:none}
+@media(max-width:900px){.vl{grid-template-columns:1fr}}

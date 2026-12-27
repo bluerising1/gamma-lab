@@ -9,7 +9,7 @@ const formatTime=(minute:number)=>{
 }
 const formatStrike=(strike:number)=>strike.toLocaleString('en-IN')
 
-export function Heatmap({options,name}:{options:Snapshot,name:string}){
+export function Heatmap({options,name,seek}:{options:Snapshot,name:string,seek:(minute:number)=>void}){
   const {frames,peak}=options
   const [range,setRange]=useState(60)
   const [offset,scrollToMinute]=useState<number|null>(null)
@@ -79,7 +79,11 @@ export function Heatmap({options,name}:{options:Snapshot,name:string}){
     <div className="heatBody">
       <div className="heatAxis">{strikes.map((k,i)=>i%2===0&&<span key={k} style={{top:i*rowHeight}}>{formatStrike(k)}</span>)}</div>
       <div className="heatView" ref={viewport}>
-        <canvas ref={canvas} aria-label={name+' simulated net GEX by strike and minute'} style={{height}}
+        <canvas ref={canvas} aria-label={name+' simulated net GEX by strike and minute'} title="Click a minute to replay all panels" style={{height}}
+          onClick={e=>{
+            const selected=visible[Math.floor(e.nativeEvent.offsetX/cell)]
+            if(selected){scrollToMinute(null);inspect(undefined);seek(selected.minute)}
+          }}
           onPointerMove={e=>inspect({x:e.nativeEvent.offsetX,y:e.nativeEvent.offsetY})}
           onPointerLeave={()=>inspect(undefined)}
           onWheel={e=>{
@@ -98,6 +102,6 @@ export function Heatmap({options,name}:{options:Snapshot,name:string}){
         onChange={e=>move(+e.target.value)}/>
       <button disabled={offset===null} onClick={()=>move(limit)}>{offset===null?'Following latest':'Jump to latest'}<ChevronsRight/></button>
     </div>
-    <div className="heatKey">White line · ATM &nbsp; / &nbsp; Dark gaps · outside chain &nbsp; / &nbsp; Brighter cells · larger absolute net GEX</div>
+    <div className="heatKey">Click a minute to replay all panes &nbsp; / &nbsp; White line · ATM &nbsp; / &nbsp; Dark gaps · outside chain &nbsp; / &nbsp; Brighter cells · larger absolute net GEX</div>
   </section>
 }
