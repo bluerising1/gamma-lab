@@ -1,0 +1,9 @@
+.venv/
+.uvcache/
+.env
+archive/
+__pycache__/
+logs/
+.npm-cache/
+node_modules/
+dist/

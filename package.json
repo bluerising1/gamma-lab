@@ -1,0 +1,6 @@
+{
+  "name":"gamma-lab",
+  "private":true,
+  "scripts":{"build":"esbuild app.tsx --bundle --minify --outdir=dist","check":"tsc --noEmit --jsx react-jsx --target es2022 --module esnext --moduleResolution bundler --skipLibCheck app.tsx css.d.ts"},
+  "dependencies":{"@types/react":"19.3.4","@types/react-dom":"19.3.0","esbuild":"0.28.2","lightweight-charts":"5.4.0","lucide-react":"1.96.0","react":"19.3.1","react-dom":"19.3.1","typescript":"7.1.2"}
+}
