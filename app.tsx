@@ -1,3 +1,4 @@
+import {Updates} from './Updates'
 import React, {useEffect, useMemo, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {createChart, CandlestickSeries, HistogramSeries, ColorType, UTCTimestamp} from 'lightweight-charts'
@@ -315,6 +316,7 @@ function App(){
     return <button key={i} className={page===i?'active':''} onClick={()=>navigate(i)}><Icon/>{['Overview','Price chart','Data monitor','Analytics','Price × gamma','Gamma desk'][i]}</button>
   })}<a className={'dlLink '+(page===6?'active':'')} href={demo?'#delta?run='+seed+'&at='+cursor+'&index='+index:'#delta'} target="_blank" rel="noopener" title="Open simulated Delta in a new tab">Delta <ArrowUpRight size={14}/></a><a className={"dlLink "+(page===7?"active":"")} href={demo?"#volatility?run="+seed+"&at="+cursor+"&index="+index:"#volatility"} target="_blank" rel="noopener">Volatility <ArrowUpRight size={14}/></a></nav>
   <div className="right"><span className="status"><i/>{state}</span><button title="Feed setup" onClick={()=>show(true)}><Settings2/></button></div></div></header>
+  <Updates/>
   <main className={'wrap '+(page===4?'gammaPage':page===5?'deskPage':page>=6?'deltaPage':'')}><div className="heading"><h1>{titles[page]}</h1><div><Clock3/>{date()} <b>{clock(now)} IST</b><button title="Refresh local data" onClick={refresh}><RefreshCw className={busy?'spin':''}/></button></div></div>
   <div className="mode">
     <button aria-pressed={!demo&&!archive} onClick={()=>{request.current++;view(undefined);simulate(undefined);engine.current=null}}>Kotak feed</button>

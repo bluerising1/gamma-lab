@@ -44,6 +44,9 @@ def main():
     folder.mkdir(exist_ok=True)
     os.environ["GAMMA_LAB_DATA"] = str(folder)
     from dashboard import app
+    if "--check" not in sys.argv:
+        from updater import register
+        register(app)
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port,
         log_config=None, access_log=False, loop="asyncio", http="h11", ws="none"))
 

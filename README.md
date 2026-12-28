@@ -42,3 +42,9 @@ $env:PROBE_ONCE = '1'
 ~~~
 
 Enter consumer key, registered mobile including +91 and UCC locally. Use an interactive terminal during market hours for MPIN and fresh TOTP. Run from this directory. Remove-Item Env:PROBE_ONCE enables continuous collection until Ctrl+C. Inspect archive for matched symbol, positive price and advancing last_trade_time. Confirm timestamp units and actual time lag against exchange clock before accepting the feed. Same-second updates are conservatively flagged by this initial probe. A master URL alone proves no market activity. Full master parsing, derivatives and automated recovery are pending. See ARCHITECTURE.md for deployment gates. No unattended deployment yet.
+
+## Windows updates (v1.1.0 onward)
+
+Install GammaLabSetup.exe once per PC. For private updates, install GitHub CLI and run `gh auth login --hostname github.com` as the Windows user with repo access. Restart Gamma Lab after signing in. Alternatively put GAMMA_LAB_GITHUB_TOKEN in %LOCALAPPDATA%\Gamma Lab\.env using a fine-grained token restricted to bluerising1/gamma-lab with Contents read-only. Keep it local. The app checks latest stable releases at startup and every six hours. Click Install & restart to download and verify the asset size and GitHub SHA-256, then restart. The installer is unsigned. Backups of previous application binaries stay alongside the installation under LocalAppData\Programs. Recordings and configuration live separately.
+
+To build on Windows x64 with Python 3.12, install requirements in .venv, run npm ci and install PyInstaller 6.22.3 into build/tools via uv pip install --target build/tools pyinstaller==6.22.3. Increment VERSION in updater.py and run package-windows.ps1. Publish GammaLabSetup.exe on a stable vMAJOR.MINOR.PATCH release matching VERSION.

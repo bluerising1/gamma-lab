@@ -23,7 +23,8 @@ class Setup {
     [STAThread]
     static void Main(string[] args) {
         try {
-            string stage = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+            Directory.CreateDirectory(Path.GetDirectoryName(home));
+            string stage = home + ".stage-" + Guid.NewGuid().ToString();
             using (var stream = typeof(Setup).Assembly.GetManifestResourceStream("payload"))
             using (var zip = new ZipArchive(stream)) {
                 zip.ExtractToDirectory(stage);
@@ -33,18 +34,31 @@ class Setup {
                 Directory.Delete(stage,true);
                 return;
             }
-            Directory.CreateDirectory(home);
-            if (File.Exists(app)) Process.Start(app,"--stop").WaitForExit();
-            foreach (string file in Directory.GetFiles(stage,"*",SearchOption.AllDirectories)) {
-                string dest = Path.Combine(home,file.Substring(stage.Length+1));
-                Directory.CreateDirectory(Path.GetDirectoryName(dest));
-                File.Copy(file,dest,true);
+            if (Directory.Exists(home) && !File.Exists(app) && Directory.GetFileSystemEntries(home).Length > 0)
+                throw new Exception("Gamma Lab installation folder contains unrelated files.");
+            if (File.Exists(app)) {
+                Process previous = null;
+                if (args.Length == 2 && args[0] == "--update") {
+                    previous = Process.GetProcessById(int.Parse(args[1]));
+                    if (!String.Equals(previous.MainModule.FileName, app, StringComparison.OrdinalIgnoreCase))
+                        throw new Exception("Unexpected running application.");
+                }
+                Process.Start(app,"--stop").WaitForExit();
+                if (previous != null && !previous.WaitForExit(30000))
+                    throw new Exception("Close Gamma Lab and try again.");
             }
-            Directory.Delete(stage,true);
+            string backup = home + ".backup-" + Guid.NewGuid().ToString();
+            if (Directory.Exists(home)) Directory.Move(home,backup);
+            try {
+                Directory.Move(stage,home);
+            } catch {
+                if (Directory.Exists(backup)) Directory.Move(backup,home);
+                throw;
+            }
             Shortcut(desktop,"Gamma Lab","");
             Shortcut(menu,"Gamma Lab","");
             Shortcut(menu,"Stop Gamma Lab","--stop");
-            Process.Start(app);
+            Process.Start(new ProcessStartInfo(app) { WorkingDirectory = home });
         } catch(Exception ex) {
             MessageBox.Show(ex.Message,"Gamma Lab installation failed");
             Environment.ExitCode=1;
