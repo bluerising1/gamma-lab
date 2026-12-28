@@ -33,6 +33,6 @@ export function Kotak({status,refresh,connected}:{status:string,refresh:()=>void
       <label>MPIN<input required name="mpin" inputMode="numeric" type="password" autoComplete="new-password" pattern="[0-9]+"/></label>
       <button disabled={pending||busy}>{busy||pending?'Please wait…':'Connect Kotak Neo'}</button>
     </form>}
-    <small>Live NIFTY 50 and SENSEX index prices only. Gamma Lab saves accepted prices locally and keeps credentials out of recordings. Use Disconnect before closing the browser to end the feed.</small>
+    <small>Index prices and front-expiry options for Price x gamma. Only accepted index ticks are recorded. Use Disconnect to stop the feed.</small>
   </div>
 }

@@ -1,8 +1,8 @@
-import type {Minute} from './analytics'
+import type {PriceFrame as Minute} from './liveGamma'
 
 export type Point={x:number,y:number}
 export function profile(frame:Minute,scale=1){
-  const step=frame.rows[1].strike-frame.rows[0].strike
+  const step=Math.min(...frame.rows.slice(1).map((r,i)=>r.strike-frame.rows[i].strike))
   const radius=step*20/scale
   const low=frame.atm-radius
   const high=frame.atm+radius

@@ -83,6 +83,15 @@ def archive(day: date | None = None):
     return dict(dates=dates, indices=candles(series))
 
 
+@app.get("/api/gamma/{symbol}")
+async def gamma(symbol: str):
+    window = feed.windows.get({"NIFTY":"nse_cm","SENSEX":"bse_cm"}.get(symbol))
+    now = time.time()
+    if not window:
+        return dict(state=feed.state, rows=[], now=now)
+    return dict(**window.snapshot(now),now=now)
+
+
 @app.get("/api/status")
 def status():
     now = datetime.now(ist)

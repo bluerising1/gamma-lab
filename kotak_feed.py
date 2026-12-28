@@ -1,5 +1,6 @@
 """Single local Kotak index session. Persist only accepted market prices."""
 import asyncio
+from live_chain import Window, markets
 import json
 import logging
 import re
@@ -8,7 +9,7 @@ from datetime import datetime, timezone
 
 from fastapi import HTTPException, Request
 from neo_api_client import NeoAPI
-from neo_api_client.websocket.feed import SFeedIndex, WsToken
+from neo_api_client.websocket.feed import SFeedIndex, SFeedScrip, WsToken
 from probe import accept
 
 targets = {"nse_cm": "Nifty 50", "bse_cm": "SENSEX"}
@@ -17,6 +18,7 @@ targets = {"nse_cm": "Nifty 50", "bse_cm": "SENSEX"}
 class Feed:
     def __init__(self, folder):
         self.folder = folder
+        self.windows = {}
         self.task = None
         self.state = "Disconnected"
 
@@ -39,6 +41,7 @@ class Feed:
         return client
 
     async def run(self, fields):
+        jobs = []
         client = None
         try:
             client = await asyncio.to_thread(self.login, fields)
@@ -47,12 +50,18 @@ class Feed:
                 return
             self.state = "Authenticated · opening stream"
             self.folder.mkdir(exist_ok=True, parents=True)
+            self.windows = {k: Window(*markets[k]) for k in targets}
+            subscription_lock = asyncio.Lock()
             previous = dict.fromkeys(targets, 0)
             async with client.create_websocket() as ws:
                 await ws.subscribe_index([WsToken(s, n) for s, n in targets.items()])
                 self.state = "Subscribed · waiting for fresh prices"
                 with (self.folder / f"{time.time_ns()}.jsonl").open("x", buffering=1) as output:
                     async for tick in ws:
+                        if isinstance(tick, SFeedScrip):
+                            for window in self.windows.values():
+                                window.receive(tick,time.time())
+                            continue
                         if not isinstance(tick, SFeedIndex):
                             continue
                         segment = tick.exchange_segment
@@ -60,6 +69,11 @@ class Feed:
                         if segment not in targets or not accept(tick, targets[segment], now, previous[segment]):
                             continue
                         previous[segment] = tick.last_trade_time
+                        window = self.windows[segment]
+                        window.spot, window.stamp = tick.last_traded_price, tick.last_trade_time
+                        if not window.started:
+                            window.started = True
+                            jobs.append(asyncio.create_task(window.subscribe(client,ws,subscription_lock)))
                         record = dict(received_at=datetime.fromtimestamp(now, timezone.utc).isoformat(),
                                       segment=segment, accepted=True,
                                       message=dict(last_trade_time=tick.last_trade_time,
@@ -74,6 +88,10 @@ class Feed:
             self.state = ("Stream failed · check connection and reconnect" if client
                           else "Login failed · check Kotak access and connectivity")
         finally:
+            self.windows = {}
+            for job in jobs:
+                job.cancel()
+            await asyncio.gather(*jobs, return_exceptions=True)
             if client:
                 try:
                     await asyncio.to_thread(client.logout)

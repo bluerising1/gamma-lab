@@ -1,6 +1,7 @@
 import React,{useEffect,useId,useMemo,useRef,useState} from 'react'
 import {ChevronDown,Maximize2,Minimize2,Minus,Plus} from 'lucide-react'
-import {buildSeries,expiries,Minute} from './analytics'
+import {buildSeries,expiries} from './analytics'
+import {fromKotak,PriceFrame as Minute} from './liveGamma'
 import {timeOf} from './session'
 import {profile,railValue,Point} from './gammaProfile'
 import './gamma.css'
@@ -11,14 +12,14 @@ const signed=(n:number)=>n.toLocaleString('en-IN',{maximumFractionDigits:2,minim
 const short=(n:number)=>(n>0?'+':'')+(Math.abs(n)>=1000?(n/1000).toFixed(1)+'K':number(n))
 const nearest=(rows:Minute['rows'],value:number)=>rows.reduce((a,b)=>Math.abs(a.strike-value)<Math.abs(b.strike-value)?a:b)
 type Props={seed:number,minute:number,index:number,select:(i:number)=>void,seek:(m:number)=>void,
-  expiry?:number,choose?:(n:number)=>void,start?:()=>void}
+  live?:boolean,login?:()=>void,expiry?:number,choose?:(n:number)=>void,start?:()=>void}
 
 function Stat({label,value,color=white,spot}:{label:string,value?:number,color?:string,spot?:number}){
   return <span className="pgStat">{label}<strong style={{color}}>{value===undefined?'—':number(value)}</strong>
     {value!==undefined&&spot&&<small>{signed(value-spot)} ({signed(100*(value/spot-1))}%)</small>}</span>
 }
 
-export function PriceGamma({seed,minute,index,select,seek,expiry,choose,start}:Props){
+export function PriceGamma({live,login,seed,minute,index,select,seek,expiry,choose,start}:Props){
   const [session,mode]=useState(false)
   const [hidden,hide]=useState<string[]>(['Heat'])
   const [duration,period]=useState(0)
@@ -32,7 +33,27 @@ export function PriceGamma({seed,minute,index,select,seek,expiry,choose,start}:P
   const box=useRef<HTMLDivElement>(null)
   const id=useId().replace(/:/g,'')
   const series=useMemo(()=>buildSeries(seed,index,expiry??month),[seed,index,expiry,month])
-  const history=useMemo(()=>series(minute),[series,minute])
+  const [quote,setQuote]=useState<{symbol:string,frame?:Minute,label:string}>()
+  const symbol=index?'SENSEX':'NIFTY'
+  useEffect(()=>{
+    if(!live)return
+    let stopped=false
+    let timer:number
+    const controller=new AbortController()
+    async function poll(){
+      try{
+        const res=await fetch('/api/gamma/'+symbol,{cache:'no-store',signal:controller.signal})
+        if(!res.ok)throw Error()
+        const result=fromKotak(await res.json())
+        if(!stopped)setQuote({symbol,...result})
+      }catch{if(!stopped)setQuote({symbol,label:'Unable to read option feed'})}
+      if(!stopped)timer=window.setTimeout(poll,5000)
+    }
+    poll()
+    return ()=>{stopped=true;controller.abort();clearTimeout(timer)}
+  },[live,symbol])
+  const current=live&&quote?.symbol===symbol?quote:undefined
+  const history:Minute[]=useMemo(()=>live?(current?.frame?[current.frame]:[]):series(minute),[live,current,series,minute])
   const frame=history.at(-1)
   const model=useMemo(()=>frame?profile(frame,session?1:zoom):undefined,[frame,zoom,session])
   useEffect(()=>{
@@ -50,7 +71,6 @@ export function PriceGamma({seed,minute,index,select,seek,expiry,choose,start}:P
   const flag=(s:string,color=mint)=><button key={s} aria-pressed={enabled(s)} style={{'--tone':color} as React.CSSProperties}
     onClick={()=>hide(enabled(s)?[...hidden,s]:hidden.filter(x=>x!==s))}><i/>{s}</button>
   const {w,h}=size
-  const symbol=index?'SENSEX':'NIFTY'
   function plot(m:Minute,curve:ReturnType<typeof profile>){
     const {spot,rows}=m
     const {low,high,step,points,peak,trough,roots,flip}=curve
@@ -98,7 +118,7 @@ export function PriceGamma({seed,minute,index,select,seek,expiry,choose,start}:P
       <div className="pgTools">
         <select aria-label="Gamma index" value={index} onChange={e=>select(+e.target.value)}><option value="0">NIFTY</option><option value="1">SENSEX</option></select>
         <button aria-pressed={!session} onClick={()=>mode(false)}>Profile</button>
-        <button aria-pressed={session} onClick={()=>mode(true)}>Session</button>
+        {!live&&<button aria-pressed={session} onClick={()=>mode(true)}>Session</button>}
         {!session?<>{flag('Peak',mint)}{flag('Trough',rose)}{flag('0-cross',gold)}{flag('Fill')}</>:<>
           {['Walls','Flip','Rail','Heat'].map(s=>flag(s))}
           <div>{[60,120,0].map(n=><button key={n} aria-pressed={duration===n} onClick={()=>period(n)}>{n?n/60+'h':'Day'}</button>)}</div>
@@ -109,7 +129,7 @@ export function PriceGamma({seed,minute,index,select,seek,expiry,choose,start}:P
           <Stat label="Flip" value={flip?.x} spot={spot}/><Stat label="P wall" value={puts} color={rose} spot={spot}/></>:
           <><span className="pgStat">Net GEX at spot <strong style={{color:m.net>=0?mint:rose}}>{signed(m.net)} Cr</strong></span>
           <Stat label="Zero gamma" value={flip?.x} spot={spot}/></>}
-        <select aria-label="Gamma expiry" value={expiry??month} onChange={e=>(choose??switchMonth)(+e.target.value)}>{expiries.map((s,i)=><option key={s} value={i}>{s}</option>)}</select>
+        {!live&&<select aria-label="Gamma expiry" value={expiry??month} onChange={e=>(choose??switchMonth)(+e.target.value)}>{expiries.map((s,i)=><option key={s} value={i}>{s}</option>)}</select>}
       </div>
       <div ref={box} className="pgCanvas" onPointerLeave={()=>hover(undefined)}
         onClick={e=>{
@@ -200,13 +220,18 @@ export function PriceGamma({seed,minute,index,select,seek,expiry,choose,start}:P
             <div>vs spot <strong>{signed(priceAt-spot)} pts</strong></div></>}
         </div>}
       </div>
-      <div className="pgInfo">Simulation · {timeOf(m.minute)} IST · {dex&&session?'DEX in ₹ crore':'GEX in ₹ crore per 1% move'} · {session?'Current levels and strike rail · Click the price trace to replay':'Fixed strike IV and OI · Calls positive, puts negative'}</div>
+      <div className="pgInfo">{live?current?.label:"Simulation"} · {timeOf(m.minute)} IST · {dex&&session?'DEX in ₹ crore':'GEX in ₹ crore per 1% move'} · {session?'Current levels and strike rail · Click the price trace to replay':'Fixed strike IV and OI · Calls positive, puts negative'}</div>
     </>
   }
   return <section className={'pg '+(full?'pgFull':'')}>
     <div className="pgHeader"><button aria-expanded={!collapsed} onClick={()=>fold(!collapsed)}>Price × gamma <ChevronDown size={13}/></button>
       <button title="Expand or restore gamma panel" onClick={()=>{expand(!full);fold(false)}}>{full?<Minimize2/>:<Maximize2/>}</button>
     </div>
-    {!collapsed&&(frame&&model?plot(frame,model):<div className="pgStart">Gamma profiles require option snapshots. <button onClick={start}>Start simulation</button></div>)}
+    {!collapsed&&(frame&&model?plot(frame,model):live?<div className="pgStart"><div style={{display:'grid',gap:16,textAlign:'center'}}>
+        <strong>{symbol} · Kotak options</strong>
+        <span role="status">{current?.label??'Checking option feed…'}</span>
+        <span>Requires fresh index prices, call and put premiums and open interest.</span>
+        <div><button onClick={()=>select(index?0:1)}>Switch to {index?'NIFTY':'SENSEX'}</button> <button onClick={login}>Kotak session</button> <button onClick={start}>Start simulation</button></div>
+      </div></div>:<div className="pgStart">Gamma profiles require option snapshots. <button onClick={start}>Start simulation</button></div>)}
   </section>
 }

@@ -11,7 +11,7 @@ from pathlib import Path
 import httpx
 from fastapi import HTTPException, Request
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 REPO = "bluerising1/gamma-lab"
 API = "https://api.github.com/repos/" + REPO
 NAME = "GammaLabSetup.exe"
