@@ -14,7 +14,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 root = Path(__file__).parent
-load_dotenv(root / ".env")
+data_dir = Path(os.environ.get("GAMMA_LAB_DATA", root))
+load_dotenv(data_dir / ".env")
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/assets", StaticFiles(directory=root / "dist"), name="assets")
 ist = timezone(timedelta(hours=5, minutes=30))
@@ -49,7 +50,7 @@ def records(path: Path, modified_ns: int):
 def archives(day: date | None = None, recent=False):
     series = {"NIFTY": [], "SENSEX": []}
     available = set()
-    for path in sorted((root / "archive").glob("*.jsonl")):
+    for path in sorted((data_dir / "archive").glob("*.jsonl")):
         if not path.stem.isdecimal():
             continue
         stat = path.stat()
@@ -86,7 +87,7 @@ def status():
     minute = now.hour * 60 + now.minute
     result = candles(archives(now.date(), recent=True)[0])
     return dict(indices=result, closed=now.weekday() >= 5 or not 555 <= minute < 930,
-                configured=(root / ".env").is_file(), now=now.timestamp())
+                configured=(data_dir / ".env").is_file(), now=now.timestamp())
 
 
 class Question(BaseModel):

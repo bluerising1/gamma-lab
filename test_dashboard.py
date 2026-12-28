@@ -11,7 +11,7 @@ import dashboard
 
 class Replay(unittest.TestCase):
     def test_separate_ist_dates_and_exclude_rejected(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(dashboard, "root", Path(tmp)):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(dashboard, "data_dir", Path(tmp)):
             folder = Path(tmp) / "archive"
             folder.mkdir()
             lines = ["bad"]
@@ -31,3 +31,4 @@ class Replay(unittest.TestCase):
             self.assertEqual(client.post("/api/ask", json={"prompt":"demo"}).status_code,403)
             self.assertEqual(client.post("/api/ask",headers={"origin":"http://127.0.0.1:8000"},
                                          json={"prompt":"demo"}).status_code,503)
+

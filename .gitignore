@@ -7,3 +7,5 @@ logs/
 .npm-cache/
 node_modules/
 dist/
+build/
+GammaLabSetup.exe
