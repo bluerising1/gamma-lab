@@ -20,14 +20,14 @@ export function sizePosition({capital,risk,entry,stop,lot,cost,slip}:SizeInputs)
     debit:lots*debit/100,unused:(budget-lots*loss)/100}
 }
 
-export function gammaLevels(m:Minute){
+export function gammaLevels(m:import("./liveGamma").PriceFrame){
   const call=m.rows.reduce((a,b)=>a.callGex>b.callGex?a:b).strike
   const put=m.rows.reduce((a,b)=>a.putGex<b.putGex?a:b).strike
   let flip:number|undefined
   let last=m.rows[0].strike
   const total=(s:number)=>sum(m.rows.map(r=>r.shocked(s)))
   let prev=total(last)
-  const step=(m.rows[1].strike-last)/4
+  const step=(m.rows.at(-1)!.strike-last)/160
   for(let i=1;i<=160;i++){
     const s=m.rows[0].strike+i*step
     const value=total(s)

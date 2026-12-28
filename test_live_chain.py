@@ -37,3 +37,46 @@ class Chain(unittest.IsolatedAsyncioTestCase):
             await window.subscribe(None, AsyncMock(), asyncio.Lock())
         self.assertIn("failed",window.state)
         self.assertFalse(window.tokens)
+
+    async def test_broker_dates(self):
+        from datetime import datetime, timezone
+        now=datetime(2026,12,28,6,tzinfo=timezone.utc).timestamp()
+        for name,stamp,date,spot,step in [('NIFTY',1483626600,'05-JAN-2027',25300,50),
+                                           ('SENSEX',1798741799,'31-DEC-2026',82300,100)]:
+            data=['pSymbolName,pOptionType,pSymbol,pExpiryDate,readableExpiryDate,dStrikePrice;']
+            for i in range(-20,21):
+                for side in ('CE','PE'):
+                    k=spot+i*step
+                    data.append(f'{name},{side},{k}{side},{stamp},{date},{k*100:.3e}')
+            end,pairs=contracts(data,name,now)
+            self.assertEqual(datetime.fromtimestamp(end,timezone.utc).strftime('%d-%b-%Y').upper(),date)
+            self.assertEqual(len(pairs),41)
+            self.assertIn(spot,pairs)
+
+    async def test_live_session(self):
+        w=Window("bse_fo","SENSEX")
+        now=int(time.time())
+        w.spot=82000
+        w.stamp=now
+        w.expiry=now+86400
+        for strike in range(81800,82300,100):
+            for side in ("CE","PE"):
+                token=str(strike)+side
+                w.tokens[token]=(strike,side)
+                w.quotes[token]=dict(stamp=now,price=80,oi=450)
+        w.sample(now)
+        w.sample(now+60)
+        self.assertEqual(len(w.history),2)
+        w.sample(now+121)
+        self.assertEqual(len(w.history),2)
+        self.assertEqual(len(w.snapshot(now+121)["rows"]),0)
+
+    async def test_snapshot_merge(self):
+        window=Window('bse_fo','SENSEX')
+        window.tokens={'1':(82300,'CE'),'2':(82300,'PE')}
+        def quote(t,stamp):
+            return {'exchange_token':t,'lstup_time':str(stamp),'open_int':'10000','ltp':'300.50'}
+        self.assertEqual(window.merge_quotes([quote('1',1007),quote('2',1007)],1000),2)
+        self.assertEqual(len(window.snapshot(1000)['rows']),1)
+        self.assertEqual(window.merge_quotes([quote('1',1002),quote('2',1050),quote('3',1000)],1000),0)
+        self.assertFalse(window.snapshot(1100)['rows'])

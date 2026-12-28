@@ -1,3 +1,4 @@
+import {fromKotak,ChainData,KotakFrame,PriceFrame} from './liveGamma'
 import React,{useMemo,useState} from 'react'
 import {ChevronDown,Maximize2,Minimize2,GripVertical} from 'lucide-react'
 import {buildSeries,byStrike,expiries,Minute,pressure,sum} from './analytics'
@@ -13,7 +14,7 @@ const sign=(v:number,dp=0)=>(v>0?'+':'')+num(v,dp)
 const compact=(v:number)=>Math.abs(v)>=1e6?sign(v/1e6,2)+'M':Math.abs(v)>=1000?sign(v/1000,2)+'K':sign(v,1)
 const tone=(v:number)=>v<0?pink:teal
 const padTime=(m:number)=>timeOf(m).padStart(5,'0')
-type Props={seed:number,minute:number,index:number,select:(i:number)=>void,seek:(m:number)=>void,start:()=>void}
+type Props={live?:boolean,login?:()=>void,seed:number,minute:number,index:number,select:(i:number)=>void,seek:(m:number)=>void,start:()=>void}
 type ChartProps={log:Minute[],index:number,expiry:number,seek:Props['seek']}
 
 function Tabs({items,value,change}:{items:string[],value:string,change:(v:string)=>void}){
@@ -38,7 +39,7 @@ function Pane({title,children}:{title:string,children:React.ReactNode}){
   </section>
 }
 
-function Timeline({log,seek}:{log:Minute[],seek:Props['seek']}){
+function Timeline({log,seek,live}:{log:PriceFrame[],seek:Props['seek'],live?:boolean}){
   const [relative,baseline]=useState(true)
   const [fill,shade]=useState(true)
   const [spot,show]=useState(true)
@@ -95,16 +96,16 @@ function Timeline({log,seek}:{log:Minute[],seek:Props['seek']}){
         <span className="termY" key={i} style={{top:y(v)/4+'%'}}>{compact(v)}</span>)}
       <b className="termTag" style={{top:y(values[last])/4+'%',background:tone(values[last])}}>{compact(values[last])}</b>
       {hover!==undefined&&<div className="termHover" style={{left:Math.max(0,Math.min(65,x(focus)/10-10))+'%'}}>
-        {padTime(focus+1)} IST · {num(prices[focus],2)}<br/>{relative?'Δ GEX':'GEX'} {sign(values[focus],2)} Cr</div>}
-      <Axis n={log.length}/>
+        {padTime(log[focus].minute)} IST · {num(prices[focus],2)}<br/>{relative?'Δ GEX':'GEX'} {sign(values[focus],2)} Cr</div>}
+      <Axis n={log.length} frames={live?log:undefined}/>
     </div>
-    <div className="termFoot">₹ crore per 1% move · Off open = current chain GEX minus first reading · Grey spot uses a separate scale · Click to replay.</div>
+    <div className="termFoot">₹ crore per 1% move · Off open = current chain GEX minus first reading · Grey spot uses a separate scale · {live?'Sampled minutes since connection · Tap a point to inspect':'Click to replay.'}</div>
   </>
 }
 
-function Axis({n}:{n:number}){
+function Axis({n,frames}:{n:number,frames?:PriceFrame[]}){
   const ticks=Math.min(10,n)
-  return <div className="deskAxis">{Array.from({length:ticks},(_,i)=><span key={i}>{padTime(1+Math.round((n-1)*i/Math.max(1,ticks-1)))}</span>)}</div>
+  return <div className="deskAxis">{Array.from({length:ticks},(_,i)=><span key={i}>{padTime(frames?.[Math.round((n-1)*i/Math.max(1,ticks-1))]?.minute??(1+Math.round((n-1)*i/Math.max(1,ticks-1))))}</span>)}</div>
 }
 
 const pinPalette=['#ff805f','#53acff','#ea78ff','#b7e55a','#60ebd3']
@@ -307,7 +308,11 @@ export function DeskPane({title,log,index,expiry,seed,minute,select,seek,choose,
   </Pane>
 }
 
-export function Desk({seed,minute,index,select,seek,start}:Props){
+export function Desk(props:Props){
+  return props.live?<LiveDesk {...props}/>:<SimulationDesk {...props}/>
+}
+
+function SimulationDesk({seed,minute,index,select,seek,start}:Props){
   const [expiry,choose]=useState(0)
   const [window,compare]=useState(0)
   const [panel,focus]=useState('All panels')
@@ -327,5 +332,114 @@ export function Desk({seed,minute,index,select,seek,start}:Props){
       {panels.map((title,i)=>(panel==='All panels'||panel===title)&&(minute>0||i===4)&&
         <DeskPane key={title} {...{title,seed,minute,index,select,seek,expiry,choose,log,base}}/>)}
     </div>
+  </>
+}
+
+function LiveDesk({index,select,login,start}:Props){
+  const [panel,focus]=useState('All panels')
+  const [columns,layout]=useState(false)
+  const [log,update]=useState<KotakFrame[]>([])
+  const [message,status]=useState('Checking Kotak feed…')
+  const [cursor,seek]=useState<number>()
+  const symbol=index?'SENSEX':'NIFTY'
+  React.useEffect(()=>{
+    let timer:number,closed=false,after=0
+    const controller=new AbortController()
+    const samples=new Map<number,KotakFrame>()
+    const read=async (suffix:string)=>{
+      const res=await fetch('/api/gamma/'+symbol+suffix,{cache:'no-store',signal:controller.signal})
+      if(!res.ok)throw Error()
+      return res.json()
+    }
+    async function poll(){
+      try{
+        const d:ChainData=await read('')
+        const {frame,label}=fromKotak(d)
+        if(closed)return
+        status(label)
+        if(!frame){
+          if(!d.stamp){samples.clear();after=0}
+          update([])
+          seek(undefined)
+          return
+        }
+        const history:ChainData[]=await read('/session?after='+after)
+        if(closed)return
+        for(const sample of [...history,d]){
+          if(sample.expiry!==d.expiry||sample.now>d.now)continue
+          const m=sample===d?frame:fromKotak(sample).frame
+          if(m)samples.set(Math.floor(m.now/60),m)
+        }
+        after=Math.floor(d.now/60)-1
+        update([...samples.values()].filter(m=>m.expiry===d.expiry).sort((a,b)=>a.now-b.now))
+      }catch{
+        if(!closed){update([]);status('Cannot reach local options service')}
+      }finally{
+        if(!closed)timer=window.setTimeout(poll,5000)
+      }
+    }
+    poll()
+    return ()=>{closed=true;clearTimeout(timer);controller.abort()}
+  },[symbol])
+  const m=log[Math.min(cursor??log.length-1,log.length-1)]
+  const visible=(i:number)=>panel==='All panels'||panel===panels[i]
+  return <>
+    <div className="deskNav">
+      <SeriesSelector index={index} select={select}/>
+      {['All panels',...panels].map(s=><button key={s} aria-pressed={s===panel} onClick={()=>focus(s)}>{s}</button>)}
+      {panel==='All panels'&&<button aria-pressed={columns} onClick={()=>layout(!columns)}>Two columns</button>}
+      {cursor!==undefined&&<button onClick={()=>seek(undefined)}>Return to latest</button>}
+    </div>
+    <div className="termBar" role="status">
+      <strong style={{color:m?teal:amber}}>{symbol} · {message}</strong>
+      {m&&<span>{cursor===undefined?'Latest':'Inspecting'} {padTime(m.minute)} IST · Spot {num(m.spot,2)} · {log.length} minute samples</span>}
+      <button onClick={login}>Kotak session</button>
+    </div>
+    {!m&&panel!==panels[4]&&<div className="card labIntro">Waiting for a valid front-expiry chain. <button onClick={start}>Start simulation</button></div>}
+    <div className={'deskStack '+(columns&&panel==='All panels'?'deskDouble':'')}>
+      {m&&visible(0)&&<Pane title={panels[0]}><Timeline live log={log} seek={n=>seek(n-1)}/>
+        {log.length===1&&<div className="termFoot">First reading received. The trace grows with each fresh minute.</div>}
+      </Pane>}
+      {m&&[1,2,3].filter(visible).map(i=><Pane key={i} title={panels[i]}>
+        <LiveStrikes m={m} base={log[0]} kind={i}/>
+      </Pane>)}
+      {visible(4)&&<Pane title={panels[4]}><Sizing/></Pane>}
+    </div>
+  </>
+}
+
+function LiveStrikes({m,base,kind}:{m:KotakFrame,base:KotakFrame,kind:number}){
+  const atm=m.rows.find(r=>r.strike===m.atm)!
+  const sigma=m.spot*atm.iv*Math.sqrt((m.expiry-m.now)/(365*86400))
+  const prior=new Map(base.rows.map(r=>[r.strike,r]))
+  const rows=m.rows.map(r=>{
+    const before=prior.get(r.strike)
+    const pin=Math.abs(r.net)*Math.exp(-.5*((r.strike-m.spot)/sigma)**2)
+    const change=before&&base.minute!==m.minute?r.net-before.net:undefined
+    return {...r,value:kind===1?pin:kind===2?change:Math.abs(r.net)}
+  })
+  const total=sum(rows.map(r=>Math.abs(r.value??0)))
+  const peak=rows.reduce((a,b)=>Math.abs(b.value??0)>Math.abs(a.value??0)?b:a)
+  const max=Math.abs(peak.value??0)
+  const flow=kind===2
+  return <>
+    <div className="termBar">
+      <Stat label={flow?'Largest |Δ GEX|':kind===1?'Peak pressure':'Highest density'} value={max?num(peak.strike):'—'} color={amber}/>
+      <Stat label={flow?'Net change · Cr':'Top share'} value={total?flow?sign(sum(rows.map(r=>r.value??0)),2):num(100*max/total,1)+'%':'—'}/>
+      <small>{flow?'Matched strikes vs '+padTime(base.minute)+' IST · Δ GEX, trade direction unknown':kind===1?'Distance-weighted |GEX| · estimated pin pressure':'Share of total |net GEX| across fresh strikes'}</small>
+    </div>
+    {flow&&base.minute===m.minute?<div className="termFoot">Waiting for the next minute to measure changes.</div>:
+    <div style={{overflow:'auto',maxHeight:'52vh'}}>
+      <table style={{width:'100%',fontSize:12,textAlign:'right',fontVariantNumeric:'tabular-nums'}}>
+        <thead><tr>{['Strike','CE OI','PE OI','IV','Net GEX · Cr',flow?'Δ GEX · Cr':'Share','Relative size'].map(h=><th key={h}>{h}</th>)}</tr></thead>
+        <tbody>{rows.reverse().map(r=><tr key={r.strike} style={{background:r.strike===m.atm?'#302610':'',height:24}}>
+          <td>{num(r.strike)}</td><td>{num(r.callOI)}</td><td>{num(r.putOI)}</td><td>{num(r.iv*100,2)}%</td>
+          <td style={{color:tone(r.net)}}>{sign(r.net,2)}</td>
+          <td>{r.value===undefined?'—':flow?sign(r.value,2):total?num(100*r.value/total,2)+'%':'—'}</td>
+          <td style={{width:'30%'}}><div style={{width:(max?100*Math.abs(r.value??0)/max:0)+'%',height:8,background:tone(flow?r.value??0:r.net)}}/></td>
+        </tr>)}</tbody>
+      </table>
+    </div>}
+    <div className="termFoot">Front expiry · Calls positive, puts negative · Estimated ₹ crore per 1% move · Coverage can change each minute.</div>
   </>
 }

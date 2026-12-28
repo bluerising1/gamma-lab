@@ -83,6 +83,14 @@ def archive(day: date | None = None):
     return dict(dates=dates, indices=candles(series))
 
 
+@app.get("/api/gamma/{symbol}/session")
+async def gamma_session(symbol: str, after: int = 0):
+    window = feed.windows.get({"NIFTY":"nse_cm","SENSEX":"bse_cm"}.get(symbol))
+    if not window:
+        return []
+    return [frame for key, frame in window.history.items() if key > after]
+
+
 @app.get("/api/gamma/{symbol}")
 async def gamma(symbol: str):
     window = feed.windows.get({"NIFTY":"nse_cm","SENSEX":"bse_cm"}.get(symbol))

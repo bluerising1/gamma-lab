@@ -338,7 +338,7 @@ function App(){
   </div>}
   {page===7&&<Volatility key={seed} seed={seed} minute={demo?cursor:0} index={index} seek={seek}/>}
   {page===6&&<Delta key={seed} seed={seed} minute={demo?cursor:0} index={index} select={select} seek={seek} start={()=>start()}/>}
-  {page===5&&<Desk key={seed} seed={seed} minute={demo?cursor:0} index={index} select={select} seek={seek} start={()=>start()}/>}
+  {page===5&&<Desk live={!demo&&!archive} login={()=>show(true)} key={demo?seed:archive?"archive":"live"+index} seed={seed} minute={demo?cursor:0} index={index} select={select} seek={seek} start={()=>start()}/>}
   {page===4&&<PriceGamma live={!demo&&!archive} login={()=>show(true)} key={demo?seed:archive?"recorded":"live"} seed={seed} minute={demo?cursor:0} index={index} select={select} seek={seek} start={()=>start()}/>}
   {page===3&&<Workspace key={seed} seed={seed} minute={demo?cursor:0} index={index} select={select} runs={runs} start={()=>start()} seek={seek}/>}
   {page===0&&<section className="indices">{symbols.map((s,i)=>{

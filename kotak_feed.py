@@ -71,7 +71,12 @@ class Feed:
                         previous[segment] = tick.last_trade_time
                         window = self.windows[segment]
                         window.spot, window.stamp = tick.last_traded_price, tick.last_trade_time
-                        if not window.started:
+                        window.sample(now)
+                        if window.tokens and now >= window.next_snapshot:
+                            window.next_snapshot = float("inf")
+                            jobs[:] = [j for j in jobs if not j.done()]
+                            jobs.append(asyncio.create_task(window.refresh(client,subscription_lock)))
+                        if not window.started and now >= window.retry_after:
                             window.started = True
                             jobs.append(asyncio.create_task(window.subscribe(client,ws,subscription_lock)))
                         record = dict(received_at=datetime.fromtimestamp(now, timezone.utc).isoformat(),
