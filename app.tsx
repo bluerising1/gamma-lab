@@ -1,3 +1,4 @@
+import {Kotak} from './Kotak'
 import {Updates} from './Updates'
 import React, {useEffect, useMemo, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -19,7 +20,7 @@ import {ArrowUpRight} from 'lucide-react'
 
 type Bar = {time:number, open:number, high:number, low:number, close:number,gex?:number}
 type Feed = {bars:Bar[], last:number|null,options?:Snapshot}
-type Status = {indices:Record<string,Feed>, closed:boolean, configured:boolean, now:number}
+type Status = {indices:Record<string,Feed>, closed:boolean, kotak:string, configured:boolean, now:number}
 const symbols = ['NIFTY','SENSEX']
 const names = ['NIFTY 50','SENSEX']
 const clock = (ms:number) => new Date(ms).toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata'})
@@ -173,14 +174,6 @@ function OptionTable({options,name}:{options:Chain,name:string}){
   </section>
 }
 
-function Guide(){
-  const command=String.raw` .\.venv\Scripts\python.exe probe.py --check-live`.trim()
-  const [copied,set]=useState(false)
-  return <><p>During market hours, open PowerShell in the gamma-lab folder. Run this command and enter your TOTP, then MPIN.</p>
-    <button className="code" onClick={async()=>{await navigator.clipboard.writeText(command);set(true)}}>{command} {copied?<Check/>:<Copy/>}</button>
-    <p>The check stops after two fresh timestamps per index or 90 seconds. The chart reads accepted local records for today. Use probe.py without flags for continuous single-index collection.</p></>
-}
-
 function ticksOf(indices:Status['indices']){
   return [...new Set(Object.values(indices).flatMap(f=>f.bars.map(b=>b.time)))].sort((a,b)=>a-b)
 }
@@ -315,11 +308,11 @@ function App(){
     const Icon=[LayoutGrid,ChartCandlestick,Activity,Layers,Activity,LayoutGrid][i]
     return <button key={i} className={page===i?'active':''} onClick={()=>navigate(i)}><Icon/>{['Overview','Price chart','Data monitor','Analytics','Price × gamma','Gamma desk'][i]}</button>
   })}<a className={'dlLink '+(page===6?'active':'')} href={demo?'#delta?run='+seed+'&at='+cursor+'&index='+index:'#delta'} target="_blank" rel="noopener" title="Open simulated Delta in a new tab">Delta <ArrowUpRight size={14}/></a><a className={"dlLink "+(page===7?"active":"")} href={demo?"#volatility?run="+seed+"&at="+cursor+"&index="+index:"#volatility"} target="_blank" rel="noopener">Volatility <ArrowUpRight size={14}/></a></nav>
-  <div className="right"><span className="status"><i/>{state}</span><button title="Feed setup" onClick={()=>show(true)}><Settings2/></button></div></div></header>
+  <div className="right"><span className="status"><i/>{state}</span><button title="Feed setup" onClick={()=>show(true)}>{data?.configured?'Kotak session':'Kotak login'} <Settings2/></button></div></div></header>
   <Updates/>
   <main className={'wrap '+(page===4?'gammaPage':page===5?'deskPage':page>=6?'deltaPage':'')}><div className="heading"><h1>{titles[page]}</h1><div><Clock3/>{date()} <b>{clock(now)} IST</b><button title="Refresh local data" onClick={refresh}><RefreshCw className={busy?'spin':''}/></button></div></div>
   <div className="mode">
-    <button aria-pressed={!demo&&!archive} onClick={()=>{request.current++;view(undefined);simulate(undefined);engine.current=null}}>Kotak feed</button>
+    <button aria-pressed={!demo&&!archive} onClick={()=>{request.current++;view(undefined);simulate(undefined);engine.current=null;if(!data?.configured)show(true)}}>Kotak feed</button>
     <button aria-pressed={enabled} onClick={()=>{if(!demo)start()}}>Simulation</button>
     <button aria-pressed={!!archive} onClick={()=>recordings()}>Recordings</button>
     {dates&&<select aria-label="Recorded session" value={archive?.day??''} onChange={e=>{if(e.target.value)recordings(e.target.value)}}>
@@ -372,14 +365,14 @@ function App(){
     <Heatmap key={index} options={options} name={names[index]} seek={seek}/>
     <OptionTable options={options} name={names[index]}/>
   </>}
-  {(page===0||page===2)&&<section className="card monitor"><h2><Radio/>Kotak feed status<button onClick={()=>show(true)}>Feed setup <Terminal/></button></h2>
+  {(page===0||page===2)&&<section className="card monitor"><h2><Radio/>Kotak feed status<button onClick={()=>show(true)}>Kotak login <Terminal/></button></h2>
     <div className="feeds">{['Kotak Neo','NIFTY 50','SENSEX','Chain snapshots'].map((s,i)=>{
       const last=data?.indices[symbols[i-1]]?.last
-      return <div key={s}>{s}<strong><i/>{error?'Offline':i===0?data?.configured?'Config found':'Check setup':i===3?'Pending':last?(now/1000-last>60?'Stale':'Recent tick'):'Waiting'}</strong></div>
+      return <div key={s}>{s}<strong><i/>{error?'Offline':i===0?data?.kotak??'Disconnected':i===3?'Pending':last?(now/1000-last>60?'Stale':'Recent tick'):'Waiting'}</strong></div>
     })}</div></section>}
-  {page===2&&<section className="card detail"><h2><Database/>Local archive</h2>{symbols.map(s=><div className="row" key={s}>{s}<strong>{data?.indices[s].bars.length} recorded minutes today</strong></div>)}<Guide/></section>}
+  {page===2&&<section className="card detail"><h2><Database/>Local archive</h2>{symbols.map(s=><div className="row" key={s}>{s}<strong>{data?.indices[s].bars.length} recorded minutes today</strong></div>)}<Kotak status={data?.kotak??'Disconnected'} refresh={refresh} connected={()=>{request.current++;view(undefined);simulate(undefined);engine.current=null;navigate(0)}}/></section>}
   </main>
-  {help&&<dialog open><h2>Feed setup<button onClick={()=>show(false)}>Close</button></h2><Guide/></dialog>}
+  {help&&<dialog open><h2>Kotak Neo · Index feed<button onClick={()=>show(false)}>Close</button></h2><Kotak status={data?.kotak??'Disconnected'} refresh={refresh} connected={()=>{request.current++;view(undefined);simulate(undefined);engine.current=null;navigate(0)}}/></dialog>}
   </>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

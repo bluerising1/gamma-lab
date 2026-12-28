@@ -11,7 +11,7 @@ import updater
 payload = b"installer-test"
 asset = dict(name=updater.NAME, state="uploaded", size=len(payload), id=1,
              url=updater.API+"/releases/assets/1", digest="sha256:"+hashlib.sha256(payload).hexdigest())
-info = dict(draft=False, prerelease=False, tag_name="v1.2.0", assets=[asset])
+info = dict(draft=False, prerelease=False, tag_name="v1.3.0", assets=[asset])
 
 
 class TestUpdates(unittest.TestCase):

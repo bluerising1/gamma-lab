@@ -7,6 +7,7 @@ import time
 import os
 import httpx
 from dotenv import load_dotenv
+from kotak_feed import register
 from pydantic import BaseModel, Field
 
 from fastapi import FastAPI, HTTPException, Request
@@ -17,6 +18,7 @@ root = Path(__file__).parent
 data_dir = Path(os.environ.get("GAMMA_LAB_DATA", root))
 load_dotenv(data_dir / ".env")
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+feed = register(app, data_dir / "archive")
 app.mount("/assets", StaticFiles(directory=root / "dist"), name="assets")
 ist = timezone(timedelta(hours=5, minutes=30))
 
@@ -87,7 +89,7 @@ def status():
     minute = now.hour * 60 + now.minute
     result = candles(archives(now.date(), recent=True)[0])
     return dict(indices=result, closed=now.weekday() >= 5 or not 555 <= minute < 930,
-                configured=(data_dir / ".env").is_file(), now=now.timestamp())
+                kotak=feed.state, configured=feed.active(), now=now.timestamp())
 
 
 class Question(BaseModel):

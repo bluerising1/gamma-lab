@@ -3,7 +3,7 @@ Set-Location $PSScriptRoot
 npm.cmd run build
 if ($LASTEXITCODE) {throw 'Frontend failed'}
 $env:PYTHONPATH="$pwd\build\tools"
-.venv\Scripts\python.exe -m PyInstaller --noconfirm --windowed --name GammaLab --distpath build/output --specpath build --workpath build/temp --add-data "$pwd\dist;dist" --add-data "$pwd\index.html;." --exclude-module pandas --exclude-module numpy --log-level WARN --hidden-import anyio._backends._asyncio desktop.py
+.venv\Scripts\python.exe -m PyInstaller --noconfirm --windowed --name GammaLab --distpath build/output --specpath build --workpath build/temp --add-data "$pwd\dist;dist" --add-data "$pwd\index.html;." --log-level WARN --collect-all neo_api_client --copy-metadata kotakneoapi --hidden-import anyio._backends._asyncio desktop.py
 if ($LASTEXITCODE) {throw 'Bundling failed'}
 Remove-Item build/check.txt -ErrorAction SilentlyContinue
 $p=Start-Process build/output/GammaLab/GammaLab.exe -ArgumentList '--check' -WorkingDirectory "$pwd\build" -Wait -WindowStyle Hidden -PassThru

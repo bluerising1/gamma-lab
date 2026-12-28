@@ -1,0 +1,8 @@
+.neoLogin{padding:16px 20px;display:grid;gap:14px;max-height:74vh;overflow:auto;background:#090c12;color:#dce6fa}
+.neoLogin form,.neoLogin label{display:grid;gap:7px;font-size:13px}
+.neoLogin form{gap:12px}
+.neoLogin strong{color:#ffca74;font-size:13px}
+.neoLogin input{width:100%;min-width:0;border:1px solid #303642;background:#11151f;color:white;padding:9px;border-radius:5px;font-size:14px}
+.neoLogin button{background:#19d4b8;color:#061617;padding:10px;border-radius:5px;font-weight:700}
+.neoLogin small{color:#96aac5;line-height:1.5}
+.neoLogin button:disabled{opacity:.5}

@@ -57,7 +57,9 @@ def main():
             try:
                 with httpx.Client(base_url=f"http://127.0.0.1:{port}", trust_env=False) as client:
                     for route in ["/", "/assets/app.js", "/assets/app.css", "/api/status"]:
-                        client.get(route).raise_for_status()
+                        response = client.get(route).raise_for_status()
+                        if route == "/api/status" and response.json()["kotak"] != "Disconnected":
+                            raise RuntimeError("Unexpected feed state")
                 Path("check.txt").write_text("OK")
             except Exception:
                 import traceback
